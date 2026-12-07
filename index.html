@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Candidate Review</title>
+<style>
+:root{color-scheme:light;font:16px/1.55 system-ui,sans-serif;color:#172943;background:#edf2f8;--navy:#142740;--blue:#2859aa;--line:#d5dfeb;--muted:#52647a;--good:#185c42;--bad:#982c45}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}header{background:var(--navy);color:white}header>div,main{width:min(1240px,100% - 36px);margin:auto}header>div{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:12px}header strong{font-size:1.15rem}header button{background:#e9f0fd;color:var(--navy)}main{padding:38px 0 64px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(1.8rem,4vw,2.5rem);line-height:1.15;letter-spacing:-.045em}h2{font-size:1.1rem}p{color:var(--muted)}.intro{margin:10px 0 24px}.box{background:white;border:1px solid var(--line);border-radius:20px;padding:clamp(20px,4vw,34px);box-shadow:0 12px 36px #1729430e}.narrow{max-width:660px;margin:15px auto}.login{max-width:460px;margin-top:38px}
+form{display:grid;gap:16px}label,legend{font-weight:650}input,select,textarea,button{font:inherit}input,select,textarea{display:block;width:100%;margin-top:6px;background:white;color:inherit;border:1px solid #aebfd3;border-radius:10px;padding:10px 12px}textarea{resize:vertical}button{padding:9px 15px;border:0;border-radius:10px;background:var(--blue);color:white;font-weight:650;cursor:pointer}button:disabled{opacity:.55;cursor:default}button.secondary{background:#e8effa;color:#234478}button.danger{background:#fbe7ec;color:var(--bad)}:focus-visible{outline:3px solid #4083ea;outline-offset:3px}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.actions>button{width:auto}fieldset{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:6px}.traits{display:flex;gap:8px}.choice{position:relative;flex:1;text-align:center}.choice input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;height:100%}.choice span{display:block;border:1px solid #aebfd3;border-radius:10px;padding:9px}.choice input:focus-visible+span{outline:3px solid #4083ea;outline-offset:3px}.choice.good input:checked+span{background:var(--good);color:white}.choice.bad input:checked+span{background:var(--bad);color:white}.hint{display:block;color:var(--muted);font-weight:400;font-size:.9rem;margin-top:4px}.status{min-height:1.55em;font-size:.93rem}.status[data-error=true]{color:var(--bad)}
+.workspace-nav{margin-bottom:18px}.workspace-nav [aria-pressed="true"]{background:var(--blue);color:white}.panel-head{display:flex;justify-content:space-between;align-items:start;gap:16px;flex-wrap:wrap}.toolbar{display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin:16px 0}.toolbar label{width:min(100%,370px)}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;align-items:start}.card{background:white;border:1px solid var(--line);border-radius:15px;overflow:hidden}.card-top{padding:16px 18px}.card-top p{font-size:.9rem;margin-top:2px}.sides{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}.side{min-width:0;padding:12px;background:#eef8f2;color:var(--good)}.side.bad{background:#fff0f2;color:var(--bad)}.side h3{font-size:.88rem;margin-bottom:7px}.side p,.side small{font-size:.8rem}.side details{padding:8px;background:white;border-radius:8px;margin-top:6px;color:#172943;overflow-wrap:anywhere}.side summary{cursor:pointer;font-size:.88rem;font-weight:700}.side summary small{display:block;margin-left:14px;font-weight:400;color:var(--muted)}.side .comment{white-space:pre-wrap;margin:9px 0;color:inherit}.side .actions button{font-size:.78rem;padding:6px 8px}dialog{border:0;width:min(580px,100% - 28px);max-height:90vh;color:inherit}dialog::backdrop{background:#18294388}dialog h2{margin-bottom:15px}
+</style>
+</head>
+<body>
+<header><div><strong>Candidate Review</strong><button id="signout" hidden>Sign out</button></div></header>
+<main>
+<nav id="reporter-nav" class="actions workspace-nav" aria-label="Review workspace" hidden>
+<button id="show-form" class="secondary" aria-pressed="true">Submit a report</button>
+<button id="show-panel" class="secondary" aria-pressed="false">Review panel</button>
+</nav>
+<section id="login" class="box narrow login">
+<h1>Access the workspace</h1><p class="intro">Enter your reporter, panel or admin key.</p>
+<form id="login-form">
+<label>Access key<input name="key" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required maxlength="100"></label>
+<button>Continue</button><p class="status" id="login-status" role="status"></p>
+</form></section>
+<section id="input-page" class="box narrow" hidden>
+<h1>Submit a report</h1><p class="intro" id="reporter-name"></p>
+<form id="report-form"></form><p class="status" id="report-status" role="status"></p>
+</section>
+<section id="panel-page" hidden>
+<div class="panel-head"><div><h1>Review panel</h1><p id="panel-role"></p></div>
+<div class="actions"><button id="refresh" class="secondary">Refresh</button><button id="export" hidden>Download Excel</button></div></div>
+<div class="toolbar"><label>Search candidates<input id="search" type="search" placeholder="Name or school"></label><p id="count"></p></div>
+<p class="status" id="panel-status" role="status"></p><div id="cards" class="cards"></div>
+</section>
+<dialog id="editor" class="box"><h2>Edit report</h2><form id="edit-form"></form><p id="edit-status" class="status" role="status"></p></dialog>
+</main>
+<template id="fields">
+<label>Candidate<select name="candidate_id" required><option value="">Choose a candidate</option></select></label>
+<label>Report summary<input name="summary" required maxlength="120" placeholder="e.g. AI, Tutor, Not working"></label>
+<fieldset><legend>Report type</legend><div class="traits">
+<label class="choice good"><input type="radio" name="trait" value="good" required><span>Good traits</span></label>
+<label class="choice bad"><input type="radio" name="trait" value="bad" required><span>Bad traits</span></label>
+</div></fieldset>
+<label>Comment<span class="hint">Keep enough detail to recall the observation during the decision. Include what happened and when, if known.</span><textarea name="comment" required maxlength="4000" rows="5"></textarea></label>
+</template>
+<script>
+'use strict';
+// Fill in these two public values from the Supabase project.
+const PROJECT_URL = 'https://iroxbcoduysbgbjjiykg.supabase.co';
+const PUBLIC_KEY = 'sb_publishable_d23TS7pcL8xJm4PoQosSyw_8MPeltqh';
+
+const $ = id => document.getElementById(id);
+const loginForm = $('login-form'), reportForm = $('report-form'), editForm = $('edit-form');
+const editor = $('editor');
+let session = null, reports = [], refreshTimer, draftId, panelRequest = 0;
+
+function status(id, message = '', error = false) {
+  $(id).textContent = message;
+  $(id).dataset.error = error;
+}
+
+async function api(key, action, data = {}) {
+  if (!PROJECT_URL || !PUBLIC_KEY) throw Error('Supabase setup is required. See SETUP.md.');
+  const response = await fetch(PROJECT_URL.replace(/\/$/, '') + '/rest/v1/rpc/candidate_review', {
+    method: 'POST', cache: 'no-store',
+    headers: { apikey: PUBLIC_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_key: key, p_action: action, p_data: data }),
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!response.ok) throw Error('The server could not complete the request. Please try again.');
+  const result = await response.json();
+  if (result.error) throw Error(result.error);
+  return result;
+}
+
+function node(tag, value, className) {
+  const element = document.createElement(tag);
+  if (value !== undefined) element.textContent = value;
+  if (className) element.className = className;
+  return element;
+}
+
+function prepareForm(form, title, editing = false) {
+  form.replaceChildren($('fields').content.cloneNode(true));
+  for (const {id, name, school} of session.candidates) {
+    const option = node('option', name + ' · ' + school);
+    option.value = id;
+    form.elements.candidate_id.append(option);
+  }
+  const actions = node('div', undefined, 'actions');
+  actions.append(node('button', title));
+  if (editing) {
+    const cancel = node('button', 'Cancel', 'secondary');
+    cancel.type = 'button';
+    cancel.onclick = () => editor.close();
+    actions.append(cancel);
+  }
+  form.append(actions);
+  form.oninput = () => {
+    validate(form);
+    if (form === reportForm) draftId = null;
+  };
+  validate(form);
+}
+
+function values(form) {
+  return {
+    candidate_id: Number(form.elements.candidate_id.value),
+    summary: form.elements.summary.value.trim(),
+    trait: form.elements.trait.value,
+    comment: form.elements.comment.value.trim()
+  };
+}
+
+function validate(form) {
+  const valid = Object.values(values(form)).every(Boolean) && form.checkValidity();
+  form.querySelector('button').disabled = !valid;
+  return valid;
+}
+
+loginForm.onsubmit = async event => {
+  event.preventDefault();
+  const key = loginForm.elements.key.value.trim();
+  loginForm.querySelector('button').disabled = true;
+  status('login-status', 'Checking access…');
+  try {
+    const access = await api(key, 'open');
+    session = {...access, key};
+    loginForm.reset();
+    $('login').hidden = true;
+    $('signout').hidden = false;
+    if (access.role === 'reporter') {
+      prepareForm(reportForm, 'Submit report');
+      $('reporter-name').textContent = 'Reporter · ' + access.name;
+      $('reporter-nav').hidden = false;
+    }
+    $('panel-role').textContent = access.role === 'admin' ? 'Administrator' : 'Read-only access';
+    $('export').hidden = access.role !== 'admin';
+    showPage(access.role === 'reporter' ? 'form' : 'panel');
+    refreshTimer = setInterval(() => {
+      if (!document.hidden && !$('panel-page').hidden) loadPanel();
+    }, 15000);
+  } catch (error) {
+    status('login-status', error.message, true);
+  } finally {
+    loginForm.querySelector('button').disabled = false;
+  }
+};
+
+function showPage(page) {
+  const showingPanel = page === 'panel';
+  $('input-page').hidden = showingPanel;
+  $('panel-page').hidden = !showingPanel;
+  $('show-form').setAttribute('aria-pressed', String(!showingPanel));
+  $('show-panel').setAttribute('aria-pressed', String(showingPanel));
+  if (showingPanel) {
+    render();
+    loadPanel(true);
+  }
+}
+
+$('show-form').onclick = () => showPage('form');
+$('show-panel').onclick = () => showPage('panel');
+
+$('signout').onclick = () => {
+  clearInterval(refreshTimer);
+  session = null;
+  reports = [];
+  draftId = null;
+  editor.close();
+  for (const id of ['input-page', 'panel-page', 'reporter-nav', 'signout']) $(id).hidden = true;
+  for (const id of ['cards', 'report-form', 'edit-form']) $(id).replaceChildren();
+  for (const id of ['login-status', 'report-status', 'panel-status', 'edit-status']) status(id);
+  $('search').value = '';
+  $('login').hidden = false;
+  loginForm.elements.key.focus();
+};
+
+reportForm.onsubmit = async event => {
+  event.preventDefault();
+  if (!validate(reportForm)) return;
+  const actor = session;
+  draftId ||= crypto.randomUUID();
+  const data = {...values(reportForm), id: draftId};
+  const fields = [...reportForm.elements];
+  fields.forEach(field => field.disabled = true);
+  status('report-status', 'Saving…');
+  try {
+    await api(actor.key, 'submit', data);
+    if (session !== actor) return;
+    reportForm.reset();
+    draftId = null;
+    status('report-status', 'Report saved.');
+  } catch (error) {
+    if (session === actor) status('report-status', error.message, true);
+  } finally {
+    if (session === actor) {
+      fields.forEach(field => field.disabled = false);
+      validate(reportForm);
+    }
+  }
+};
+
+async function loadPanel(manual = false) {
+  const actor = session;
+  if (!actor) return false;
+  const request = ++panelRequest;
+  if (manual) status('panel-status', 'Loading reports…');
+  try {
+    const data = await api(actor.key, 'panel');
+    if (actor !== session || request !== panelRequest) return false;
+    if (JSON.stringify(reports) !== JSON.stringify(data.reports)) {
+      reports = data.reports;
+      render();
+    }
+    status('panel-status', 'Updated ' + new Date().toLocaleTimeString());
+    return true;
+  } catch (error) {
+    if (actor === session && request === panelRequest) status('panel-status', error.message, true);
+    return false;
+  }
+}
+
+function render() {
+  const query = $('search').value.trim().toLocaleLowerCase();
+  const candidates = session.candidates.filter(c => (c.name + ' ' + c.school).toLocaleLowerCase().includes(query));
+  $('count').textContent = candidates.length + ' of ' + session.candidates.length + ' candidates';
+  const open = new Set([...$('cards').querySelectorAll('details[open]')].map(e => e.dataset.id));
+  const cards = candidates.map(candidate => {
+    const card = node('article', undefined, 'card');
+    const top = node('div', undefined, 'card-top');
+    top.append(node('h2', candidate.name), node('p', candidate.school));
+    const sides = node('div', undefined, 'sides');
+    for (const [trait, label] of [['good', 'Good traits'], ['bad', 'Bad traits']]) {
+      const section = node('section', undefined, 'side ' + trait);
+      section.append(node('h3', label));
+      const list = reports.filter(r => r.candidate_id === candidate.id && r.trait === trait);
+      if (!list.length) section.append(node('p', 'No reports'));
+      for (const report of list) section.append(reportDetails(report, open));
+      sides.append(section);
+    }
+    card.append(top, sides);
+    return card;
+  });
+  $('cards').replaceChildren(...cards);
+}
+
+function reportDetails(report, open) {
+  const detail = node('details');
+  detail.dataset.id = report.id;
+  detail.open = open.has(report.id);
+  const summary = node('summary', report.summary);
+  summary.append(node('small', report.reporter));
+  detail.append(summary, node('p', report.comment, 'comment'));
+  if (session.role === 'admin') {
+    const actions = node('div', undefined, 'actions');
+    const edit = node('button', 'Edit', 'secondary'), remove = node('button', 'Delete', 'danger');
+    edit.onclick = () => openEditor(report);
+    remove.onclick = async () => {
+      if (!confirm('Delete this report?')) return;
+      const actor = session;
+      remove.disabled = true;
+      try {
+        await api(actor.key, 'delete', {id: report.id, version: report.version});
+        if (session === actor) await loadPanel(true);
+      } catch (error) {
+        if (session === actor) status('panel-status', error.message, true);
+      } finally {
+        remove.disabled = false;
+      }
+    };
+    actions.append(edit, remove);
+    detail.append(actions);
+  }
+  return detail;
+}
+
+function openEditor(report) {
+  prepareForm(editForm, 'Save changes', true);
+  for (const field of ['candidate_id', 'summary', 'trait', 'comment']) editForm.elements[field].value = report[field];
+  validate(editForm);
+  status('edit-status');
+  editForm.onsubmit = async event => {
+    event.preventDefault();
+    if (!validate(editForm)) return;
+    const actor = session;
+    const data = {...values(editForm), id: report.id, version: report.version};
+    const fields = [...editForm.elements];
+    fields.forEach(field => field.disabled = true);
+    try {
+      await api(actor.key, 'update', data);
+      if (session === actor) {
+        editor.close();
+        await loadPanel(true);
+      }
+    } catch (error) {
+      if (session === actor) status('edit-status', error.message, true);
+    } finally {
+      fields.forEach(field => field.disabled = false);
+      if (session === actor) validate(editForm);
+    }
+  };
+  editor.showModal();
+}
+
+$('refresh').onclick = () => loadPanel(true);
+$('search').oninput = render;
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !$('panel-page').hidden) loadPanel();
+});
+
+// Write an Excel workbook with inline text cells so comments stay plain text.
+const xmlHeader = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const sheetNamespace = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const relationships = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const packageRelationships = 'http://schemas.openxmlformats.org/package/2006/relationships';
+
+function xml(value) {
+  return Array.from(String(value ?? '')).filter(character => {
+    const point = character.codePointAt(0);
+    return point === 9 || point === 10 || point === 13 ||
+      (point >= 32 && point <= 0xd7ff) || (point >= 0xe000 && point <= 0xfffd) || point >= 0x10000;
+  }).join('').replace(/[&<>]/g, character => ({'&':'&amp;', '<':'&lt;', '>':'&gt;'})[character]);
+}
+
+function worksheet(rows) {
+  const body = rows.map((row, i) => '<row r="' + (i + 1) + '">' +
+    row.map((value, j) => '<c r="' + String.fromCharCode(65 + j) + (i + 1) +
+      '" t="inlineStr"><is><t xml:space="preserve">' + xml(value) + '</t></is></c>').join('') +
+    '</row>').join('');
+  return '<worksheet xmlns="' + sheetNamespace + '"><sheetData>' + body + '</sheetData></worksheet>';
+}
+
+function crc32(bytes) {
+  let crc = -1;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return (crc ^ -1) >>> 0;
+}
+
+function zip(files) {
+  const encoder = new TextEncoder(), local = [], directory = [];
+  let offset = 0, directorySize = 0;
+  for (const [path, content] of Object.entries(files)) {
+    const name = encoder.encode(path), data = encoder.encode(xmlHeader + content), checksum = crc32(data);
+    const entry = new DataView(new ArrayBuffer(30));
+    entry.setUint32(0, 0x04034b50, true);
+    entry.setUint16(4, 20, true);
+    entry.setUint16(12, 33, true);
+    entry.setUint32(14, checksum, true);
+    entry.setUint32(18, data.length, true);
+    entry.setUint32(22, data.length, true);
+    entry.setUint16(26, name.length, true);
+    const central = new DataView(new ArrayBuffer(46));
+    central.setUint32(0, 0x02014b50, true);
+    central.setUint16(4, 20, true);
+    central.setUint16(6, 20, true);
+    central.setUint16(14, 33, true);
+    central.setUint32(16, checksum, true);
+    central.setUint32(20, data.length, true);
+    central.setUint32(24, data.length, true);
+    central.setUint16(28, name.length, true);
+    central.setUint32(42, offset, true);
+    local.push(entry.buffer, name, data);
+    directory.push(central.buffer, name);
+    offset += entry.byteLength + name.length + data.length;
+    directorySize += central.byteLength + name.length;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, directory.length / 2, true);
+  end.setUint16(10, directory.length / 2, true);
+  end.setUint32(12, directorySize, true);
+  end.setUint32(16, offset, true);
+  return new Blob([...local, ...directory, end.buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  });
+}
+
+function workbook(candidates, records) {
+  const byId = new Map(candidates.map(c => [c.id, c]));
+  const roster = [['Candidate ID', 'Name', 'School'], ...candidates.map(c => [c.id, c.name, c.school])];
+  const reportRows = [['Report ID', 'Candidate ID', 'Name', 'School', 'Reporter', 'Summary', 'Type', 'Comment', 'Created (UTC)']];
+  for (const r of records) {
+    const candidate = byId.get(r.candidate_id);
+    reportRows.push([r.id, r.candidate_id, candidate?.name, candidate?.school, r.reporter, r.summary,
+      r.trait === 'good' ? 'Good traits' : 'Bad traits', r.comment, new Date(r.created_at).toISOString()]);
+  }
+  const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+  return zip({
+    '[Content_Types].xml': '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="' + mime + '.sheet.main+xml"/>' +
+      [1,2].map(n => '<Override PartName="/xl/worksheets/sheet' + n + '.xml" ContentType="' + mime + '.worksheet+xml"/>').join('') +
+      '</Types>',
+    '_rels/.rels': '<Relationships xmlns="' + packageRelationships + '"><Relationship Id="rId1" Type="' +
+      relationships + '/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    'xl/workbook.xml': '<workbook xmlns="' + sheetNamespace + '" xmlns:r="' + relationships +
+      '"><sheets><sheet name="Candidates" sheetId="1" r:id="rId1"/><sheet name="Reports" sheetId="2" r:id="rId2"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels': '<Relationships xmlns="' + packageRelationships + '">' +
+      [1,2].map(n => '<Relationship Id="rId' + n + '" Type="' + relationships +
+        '/worksheet" Target="worksheets/sheet' + n + '.xml"/>').join('') + '</Relationships>',
+    'xl/worksheets/sheet1.xml': worksheet(roster),
+    'xl/worksheets/sheet2.xml': worksheet(reportRows)
+  });
+}
+
+$('export').onclick = async () => {
+  const actor = session;
+  if (actor?.role !== 'admin') return;
+  $('export').disabled = true;
+  try {
+    const data = await api(actor.key, 'panel');
+    if (actor !== session) return;
+    const href = URL.createObjectURL(workbook(actor.candidates, data.reports));
+    const link = node('a');
+    link.href = href;
+    link.download = 'candidate-reviews.xlsx';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(href), 30000);
+  } catch (error) {
+    if (actor === session) status('panel-status', error.message, true);
+  } finally {
+    $('export').disabled = false;
+  }
+};
+</script>
+</body>
+</html>
