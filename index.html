@@ -50,8 +50,8 @@ form{display:grid;gap:16px}label,legend{font-weight:650}input,select,textarea,bu
 <script>
 'use strict';
 // Fill in these two public values from the Supabase project.
-const PROJECT_URL = 'https://iroxbcoduysbgbjjiykg.supabase.co';
-const PUBLIC_KEY = 'sb_publishable_d23TS7pcL8xJm4PoQosSyw_8MPeltqh';
+const PROJECT_URL = '';
+const PUBLIC_KEY = '';
 
 const $ = id => document.getElementById(id);
 const loginForm = $('login-form'), reportForm = $('report-form'), editForm = $('edit-form');
@@ -84,11 +84,16 @@ function node(tag, value, className) {
   return element;
 }
 
+function candidateDisplayName(candidate) {
+  const nickname = candidate.nickname?.trim();
+  return nickname ? '(' + nickname + ') ' + candidate.name : candidate.name;
+}
+
 function prepareForm(form, title, editing = false) {
   form.replaceChildren($('fields').content.cloneNode(true));
-  for (const {id, name, school} of session.candidates) {
-    const option = node('option', name + ' · ' + school);
-    option.value = id;
+  for (const candidate of session.candidates) {
+    const option = node('option', candidateDisplayName(candidate) + ' · ' + candidate.school);
+    option.value = candidate.id;
     form.elements.candidate_id.append(option);
   }
   const actions = node('div', undefined, 'actions');
@@ -227,13 +232,15 @@ async function loadPanel(manual = false) {
 
 function render() {
   const query = $('search').value.trim().toLocaleLowerCase();
-  const candidates = session.candidates.filter(c => (c.name + ' ' + c.school).toLocaleLowerCase().includes(query));
+  const candidates = session.candidates.filter(c =>
+    (candidateDisplayName(c) + ' ' + c.school).toLocaleLowerCase().includes(query)
+  );
   $('count').textContent = candidates.length + ' of ' + session.candidates.length + ' candidates';
   const open = new Set([...$('cards').querySelectorAll('details[open]')].map(e => e.dataset.id));
   const cards = candidates.map(candidate => {
     const card = node('article', undefined, 'card');
     const top = node('div', undefined, 'card-top');
-    top.append(node('h2', candidate.name), node('p', candidate.school));
+    top.append(node('h2', candidateDisplayName(candidate)), node('p', candidate.school));
     const sides = node('div', undefined, 'sides');
     for (const [trait, label] of [['good', 'Good traits'], ['bad', 'Bad traits']]) {
       const section = node('section', undefined, 'side ' + trait);
@@ -385,11 +392,11 @@ function zip(files) {
 
 function workbook(candidates, records) {
   const byId = new Map(candidates.map(c => [c.id, c]));
-  const roster = [['Candidate ID', 'Name', 'School'], ...candidates.map(c => [c.id, c.name, c.school])];
-  const reportRows = [['Report ID', 'Candidate ID', 'Name', 'School', 'Reporter', 'Summary', 'Type', 'Comment', 'Created (UTC)']];
+  const roster = [['Candidate ID', 'Nickname', 'Name', 'School'], ...candidates.map(c => [c.id, c.nickname ?? '', c.name, c.school])];
+  const reportRows = [['Report ID', 'Candidate ID', 'Nickname', 'Name', 'School', 'Reporter', 'Summary', 'Type', 'Comment', 'Created (UTC)']];
   for (const r of records) {
     const candidate = byId.get(r.candidate_id);
-    reportRows.push([r.id, r.candidate_id, candidate?.name, candidate?.school, r.reporter, r.summary,
+    reportRows.push([r.id, r.candidate_id, candidate?.nickname ?? '', candidate?.name, candidate?.school, r.reporter, r.summary,
       r.trait === 'good' ? 'Good traits' : 'Bad traits', r.comment, new Date(r.created_at).toISOString()]);
   }
   const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
